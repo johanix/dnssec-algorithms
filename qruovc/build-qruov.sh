@@ -62,7 +62,8 @@ esac
 # Pin to a known-good upstream commit rather than tracking main.
 # Update this together with the byte-size constants in qruovc.go if
 # upstream regenerates api.h with different CRYPTO_* values.
-QRUOV_REF=${QRUOV_REF:-main}
+# bc2c961 (2026-08-05) is upstream main as of 2026-12-08.
+QRUOV_REF=${QRUOV_REF:-bc2c9616c5f8b2b9ba4688733d7b1488f900b336}
 
 # The pinned parameter set. These eight -D values come verbatim from
 # the round2 src/qruov_config.src line for qruov1q31L3v165m60. The
@@ -92,10 +93,12 @@ if pkg-config --exists libcrypto 2>/dev/null; then
    SSL_CFLAGS=$(pkg-config --cflags libcrypto)
    SSL_LIBS=$(pkg-config --libs libcrypto)
    SSL_LIBDIR=$(pkg-config --variable=libdir libcrypto)
+   SSL_LIBS_STATIC=$(pkg-config --static --libs libcrypto)
 else
    SSL_CFLAGS=""
    SSL_LIBS="-lcrypto"
    SSL_LIBDIR=""
+   SSL_LIBS_STATIC=""
 fi
 
 # Locate libcrypto.a so the .pc emits an absolute path, mirroring the
@@ -105,9 +108,16 @@ fi
 # lives outside the runtime linker's default search path (and go/cgo
 # links embed no rpath), so the binary only starts with
 # LD_LIBRARY_PATH set. When the static archive exists, use it for the
-# header-generator programs and the .pc alike (-lpthread because
-# libcrypto.a needs it and, unlike the .so, cannot record the
-# dependency itself); otherwise fall back to the dynamic flags.
+# header-generator programs and the .pc alike; otherwise fall back to
+# the dynamic flags.
+#
+# Unlike the .so, libcrypto.a cannot record what it depends on, so
+# the .pc must name those libraries itself: -lpthread, plus whatever
+# libcrypto.pc lists in Libs.private (MacPorts: -lz, since its OpenSSL
+# is built with zlib; without it the link fails on _deflate/_inflate).
+# pkg-config has no flag that prints Libs.private alone, so take the
+# --static output and drop the flags --libs already gives (the -L and
+# -lcrypto that the archive path replaces).
 CRYPTO_A=""
 for d in ${SSL_LIBDIR} /usr/pkg/lib /opt/local/lib /opt/homebrew/lib \
          /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib; do
@@ -118,7 +128,15 @@ for d in ${SSL_LIBDIR} /usr/pkg/lib /opt/local/lib /opt/homebrew/lib \
 done
 if [ -n "$CRYPTO_A" ]; then
    echo "==> Using static libcrypto at ${CRYPTO_A}"
-   SSL_LIBS="${CRYPTO_A} -lpthread"
+   CRYPTO_DEPS=""
+   for f in -lpthread ${SSL_LIBS_STATIC}; do
+      case " ${SSL_LIBS} ${CRYPTO_DEPS} " in
+         *" $f "*) ;;
+         *) CRYPTO_DEPS="${CRYPTO_DEPS} $f" ;;
+      esac
+   done
+   SSL_LIBS="${CRYPTO_A}${CRYPTO_DEPS}"
+   echo "    with:   ${CRYPTO_DEPS# }"
 else
    echo "==> No libcrypto.a found; falling back to dynamic: ${SSL_LIBS}"
 fi

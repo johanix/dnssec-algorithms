@@ -33,7 +33,13 @@ PREFIX=${1:-/usr/local/sqisign-lvl1}
 # Update this together with the byte-size constants in sqisignc.go if
 # upstream bumps any of CRYPTO_PUBLICKEYBYTES / CRYPTO_SECRETKEYBYTES
 # / CRYPTO_BYTES.
-SQISIGN_REF=${SQISIGN_REF:-main}
+#
+# dd133d7 (2025-06-19) is the last commit with the lvl1 variant: its
+# src/nistapi/lvl1/api.h gives 353 / 65 / 148, as sqisignc.go expects.
+# The third-round version (tag nist-v3, 6d01770) renamed the variants
+# to p324_3 / p500_27 / p664_17 and changed the sizes (p324_3: 270 /
+# 83 / 200), so main has no sqisign_lvl1_nistapi target.
+SQISIGN_REF=${SQISIGN_REF:-dd133d7aca576c361a270c8e6434832535b42ecc}
 BUILDDIR=$(mktemp -d -t sqisign-build.XXXXXX)
 
 echo "==> Building the-sqisign (lvl1) reference impl"
