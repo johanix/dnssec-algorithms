@@ -94,7 +94,7 @@ cp ../src/nistapi/lvl1/api.h     "${INSTALL_INC}/"
 # before its dependency on the linker command line. The NIST-API
 # archive is the entry point our Go wrapper calls into, so it goes
 # first; libsqisign_lvl1 wraps the rest; the per-component archives
-# follow; libgmp / libm close out the line.
+# follow; libgmp and libm (not on macOS) close out the line.
 LVL1_LIBS="
 libsqisign_lvl1_nistapi.a
 libsqisign_lvl1.a
@@ -145,7 +145,11 @@ if [ -z "$GMP_A" ]; then
 fi
 echo "==> Using static libgmp at ${GMP_A}"
 
-LIBS_LINE="${LIBS_LINE} ${GMP_A} -lm"
+# libm is part of libSystem on macOS, which every binary links anyway.
+# Leave -lm out there: qruov.pc also carries -lm, and when a Go binary
+# links both, Apple's ld warns "ignoring duplicate libraries".
+LIBS_LINE="${LIBS_LINE} ${GMP_A}"
+[ "$(uname -s)" = Darwin ] || LIBS_LINE="${LIBS_LINE} -lm"
 
 cat > "${INSTALL_PC}/sqisign.pc" <<EOF
 SQISIGN_INCLUDE_DIR=${INSTALL_INC}
