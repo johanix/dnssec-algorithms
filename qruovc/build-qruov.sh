@@ -188,6 +188,12 @@ cp api.h qruov.h qruov_config.h qruov_misc.h qruov_tau.h post_sample.h \
    Fql.h matrix.h mgf.h rng.h refcount.h "${INSTALL_INC}/"
 cp libqruov.a "${INSTALL_LIB}/"
 
+# libm is part of libSystem on macOS, which every binary links anyway.
+# Leave -lm out there: sqisign.pc also carries -lm, and when a Go
+# binary links both, Apple's ld warns "ignoring duplicate libraries".
+LIBM="-lm"
+[ "$(uname -s)" = Darwin ] && LIBM=""
+
 cat > "${INSTALL_PC}/qruov.pc" <<EOF
 QRUOV_INCLUDE_DIR=${INSTALL_INC}
 QRUOV_LIB_DIR=${INSTALL_LIB}
@@ -196,7 +202,7 @@ Name: qruov
 Description: QR-UOV-I (q=31 L=3 v165 m60) round2 reference implementation, static build
 Version: 0
 Cflags: -I\${QRUOV_INCLUDE_DIR} ${SSL_CFLAGS}
-Libs: \${QRUOV_LIB_DIR}/libqruov.a ${SSL_LIBS} -lm
+Libs: \${QRUOV_LIB_DIR}/libqruov.a ${SSL_LIBS} ${LIBM}
 EOF
 
 echo
