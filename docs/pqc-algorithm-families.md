@@ -121,11 +121,6 @@ adapter).
 
 ### Open questions
 
-- For a lean liboqs build (vs. the full build), the correct minimal flags for
-  0.15.0 are `OQS_MINIMAL_BUILD="OQS_ENABLE_SIG_FALCON_512;OQS_ENABLE_SIG_MAYO_1;OQS_ENABLE_SIG_SNOVA_SNOVA_24_5_4"`
-  (**uppercase** names). If CROSS is kept, add its enable flag too. The
-  current `liboqs/build-liboqs-static.sh` uses lowercase names that silently
-  exclude these algs from the archive — build fails to link. **Fix pending.**
 - Should the KSK-only algorithms (CROSS, SLH-DSA) carry a flag or naming
   convention marking them as "KSK-role only, not for ZSK use", to prevent an
   operator from selecting a 9 KB-signature algorithm as a zone-signing key?

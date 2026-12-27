@@ -30,9 +30,7 @@
 // # Build requirement
 //
 // This subpackage transitively imports CGO bindings to liboqs. See
-// dnssec-algorithms/liboqs/pkgconfig/. CROSS is included in a full
-// liboqs build; note that the minimal-build filter in
-// liboqs/build-liboqs-static.sh does not currently select it.
+// dnssec-algorithms/liboqs/pkgconfig/.
 //
 // # Standardization status
 //

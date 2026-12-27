@@ -90,7 +90,7 @@ liboqs packages are typically shared libraries, so the resulting
 binaries link liboqs dynamically). Not regularly exercised — expect
 rough edges.
 
-### No-OpenSSL alternative (NetBSD / Linux)
+### No-OpenSSL alternative (NetBSD / Linux / iOS)
 
 `liboqs/build-liboqs-static.sh` builds a custom static liboqs with
 `OQS_USE_OPENSSL=OFF` (liboqs's internal SHA/AES), removing the
@@ -99,12 +99,33 @@ NetBSD flow above already links libcrypto statically, the runtime
 footprint is the same; this script is for hosts without pkgsrc liboqs
 or where you don't want OpenSSL involved at all.
 
-**Caveat:** the script currently builds a minimal liboqs with only
-three algorithms (Falcon-512, MAYO-1, SNOVA-24_5_4) and its
-`OQS_MINIMAL_BUILD` flag names are known-broken (lowercase; see the
-open questions in `docs/pqc-algorithm-families.md`). Extend and fix
-the list before using it. For the standard NetBSD case, the pkgsrc +
-env-script flow above is simpler and sufficient.
+It builds the ten algorithms this repo wraps, and nothing else of
+liboqs. For the standard NetBSD case, the pkgsrc + env-script flow above
+is simpler and sufficient.
+
+A second argument builds for an iPhone or for the iOS simulator, on a Mac
+with Xcode and cmake:
+
+```
+sh liboqs/build-liboqs-static.sh $PWD/oqs/iphoneos iphoneos
+sh liboqs/build-liboqs-static.sh $PWD/oqs/iphonesimulator iphonesimulator
+```
+
+The script needs no checkout: it also runs from the module cache, in the
+version the app's `go.mod` names (`go list -m -f '{{.Dir}}'
+github.com/johanix/dnssec-algorithms`). A Go library built with
+`-buildmode=c-archive` does not contain `liboqs.a`; merge the two with
+`libtool -static`, or have Xcode link both.
+
+### Changing to another liboqs
+
+Go's build cache does not notice that `liboqs-go.pc` points at another
+liboqs: it reuses what it built against the last one, without a word. The
+cache does look at `CGO_CFLAGS`, so put the path there too:
+
+```
+export CGO_CFLAGS="-O2 -g -I<prefix>/include"
+```
 
 ---
 
